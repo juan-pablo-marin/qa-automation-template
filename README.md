@@ -1,6 +1,7 @@
 # QA Automation Template
 
 [![QA pipeline](https://github.com/juan-pablo-marin/qa-automation-template/actions/workflows/qa-pipeline.yml/badge.svg)](https://github.com/juan-pablo-marin/qa-automation-template/actions/workflows/qa-pipeline.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A ready-to-use, end-to-end QA setup that you can point at any web application:
 **API tests** (Postman/Newman), **UI tests** (Playwright + Page Object Model),
@@ -11,6 +12,16 @@ in GitHub Actions, and in Jenkins.
 
 A small sample application (a task board with login) is included as the system under test,
 so the whole pipeline runs out of the box.
+
+## Screenshots
+
+| Sample app (desktop) | Sample app (Pixel 7) |
+|---|---|
+| ![Task board on desktop](docs/images/sample-app.png) | ![Task board on a Pixel 7 viewport](docs/images/sample-app-mobile.png) |
+
+| Playwright report: 14 UI tests on desktop and mobile | Newman report: 11 requests, 30 assertions |
+|---|---|
+| ![Playwright HTML report](docs/images/playwright-report.png) | ![Newman htmlextra report](docs/images/newman-report.png) |
 
 ## Architecture
 
@@ -127,10 +138,14 @@ Without the key the step is skipped and the pipeline is unaffected. The model ca
 4. Adapt the scenarios and thresholds in `qa/performance/load-test.js` to your SLOs.
 5. Tune which ZAP findings fail the build in `qa/security/zap-rules.tsv`.
 6. Update `sonar-project.properties` with your source and coverage paths.
-7. Delete `sample-app/` and the `app` service when you no longer need the demo.
+7. Delete `sample-app/` and the `sample-app` service when you no longer need the demo.
 
 ## Jenkins
 
 Create a Pipeline job from this repository. The agent needs Docker with the Compose plugin.
 Build parameters: `K6_PROFILE`, `RUN_SECURITY`, `RUN_SONAR` (needs a SonarQube server named `sonarqube`)
 and `RUN_AI_SUMMARY` (needs the `ANTHROPIC_API_KEY` credential). JUnit results and HTML reports are published on each build.
+
+## License
+
+[MIT](LICENSE)
