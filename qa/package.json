@@ -1,0 +1,17 @@
+{
+  "name": "qa-suite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API, UI, performance and security test suite",
+  "scripts": {
+    "test:api": "newman run api/task-board.postman_collection.json -e api/local.postman_environment.json -r cli,htmlextra,junit,json --reporter-htmlextra-export reports/api/newman.html --reporter-junit-export reports/api/junit.xml --reporter-json-export reports/api/summary.json",
+    "test:ui": "playwright test",
+    "test:perf": "k6 run performance/load-test.js",
+    "report:ui": "playwright show-report reports/ui/html"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "newman": "^6.2.1",
+    "newman-reporter-htmlextra": "^1.23.1"
+  }
+}

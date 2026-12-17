@@ -1,0 +1,127 @@
+name: QA pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      k6_profile:
+        description: k6 profile
+        type: choice
+        options: [smoke, load]
+        default: smoke
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASE_URL: http://localhost:3000
+
+jobs:
+  unit:
+    name: Unit tests + coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sample-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: mkdir -p coverage && npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: sample-app/coverage/lcov.info
+
+  qa:
+    name: API, UI, performance and security
+    needs: unit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: qa
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: qa/package-lock.json
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Start application under test
+        working-directory: sample-app
+        run: |
+          nohup node src/server.js > app.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf "$BASE_URL/health" && break; sleep 1; done
+
+      - name: API tests (Newman)
+        run: bash run-tests.sh api
+      - name: UI tests (Playwright)
+        if: ${{ !cancelled() }}
+        run: bash run-tests.sh ui
+      - name: Performance tests (k6)
+        if: ${{ !cancelled() }}
+        env:
+          PROFILE: ${{ inputs.k6_profile || 'smoke' }}
+        run: bash run-tests.sh perf
+      - name: Security scan (OWASP ZAP baseline)
+        if: ${{ !cancelled() }}
+        run: bash run-tests.sh security
+
+      - name: AI summary (optional)
+        if: ${{ !cancelled() }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: bash run-tests.sh summary
+
+      - name: Job summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "## QA results"
+            echo "| Suite | Result |"
+            echo "|---|---|"
+            jq -r '"| API (Newman) | \(.run.stats.assertions.total - .run.stats.assertions.failed)/\(.run.stats.assertions.total) assertions passed |"' reports/api/summary.json 2>/dev/null || echo "| API (Newman) | not run |"
+            jq -r '"| UI (Playwright) | \(.stats.expected) passed, \(.stats.unexpected) failed, \(.stats.flaky) flaky |"' reports/ui/results.json 2>/dev/null || echo "| UI (Playwright) | not run |"
+            jq -r '"| Performance (k6) | p95 \(.metrics.http_req_duration.values["p(95)"] | . * 10 | round / 10) ms, \(.metrics.http_req_failed.values.rate * 100) % failed |"' reports/performance/summary.json 2>/dev/null || echo "| Performance (k6) | not run |"
+            jq -r '"| Security (ZAP) | \([.site[]?.alerts[]?] | length) alert types |"' reports/security/zap.json 2>/dev/null || echo "| Security (ZAP) | not run |"
+            if [ -s reports/ai-summary.md ]; then echo; cat reports/ai-summary.md; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-reports
+          path: qa/reports
+          retention-days: 14
+
+  docker:
+    name: Docker Compose run
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build images
+        run: docker compose --profile test build
+      - name: Run QA suites in containers
+        run: docker compose run --rm qa-runner
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs app
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Board</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 48px auto; padding: 0 16px; color: #1f2937; }
+    h1 { font-size: 1.6rem; }
+    form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    input { flex: 1 1 140px; min-width: 0; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    li input { flex: 0 0 auto; }
+    button { padding: 8px 14px; border: 0; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
+    button.secondary { background: #e2e8f0; color: #1f2937; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
+    li span { flex: 1; }
+    li.done span { text-decoration: line-through; color: #94a3b8; }
+    .error { color: #dc2626; min-height: 1.2em; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Task Board</h1>
+
+  <section id="login-view">
+    <form id="login-form">
+      <input id="username" name="username" placeholder="Username" autocomplete="username" aria-label="Username">
+      <input id="password" name="password" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="error" id="login-error" role="alert"></p>
+  </section>
+
+  <section id="board-view" class="hidden">
+    <form id="task-form">
+      <input id="task-title" placeholder="What needs to be done?" aria-label="New task">
+      <button type="submit">Add</button>
+    </form>
+    <p class="error" id="task-error" role="alert"></p>
+    <p id="task-count" data-testid="task-count">0 tasks</p>
+    <ul id="task-list" aria-label="Tasks"></ul>
+    <button class="secondary" id="logout">Sign out</button>
+  </section>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+# Application under test + QA runner, with optional tooling profiles.
+#
+#   docker compose up -d app                                  # start the sample app
+#   docker compose run --rm qa-runner                         # API + UI + performance suites
+#   docker compose --profile security run --rm zap            # OWASP ZAP baseline scan
+#   docker compose --profile monitoring up -d                 # InfluxDB + Grafana (http://localhost:3001)
+#   docker compose --profile quality up -d sonarqube          # SonarQube (http://localhost:9000)
+#   docker compose down -v
+
+services:
+  app:
+    build: ./sample-app
+    environment:
+      APP_USER: ${APP_USER:-qa}
+      APP_PASSWORD: ${APP_PASSWORD:-qa-password}
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  qa-runner:
+    build: ./qa
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      BASE_URL: http://app:3000
+      APP_USER: ${APP_USER:-qa}
+      APP_PASSWORD: ${APP_PASSWORD:-qa-password}
+      PROFILE: ${PROFILE:-smoke}
+      K6_OUT: ${K6_OUT:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ./qa/reports:/qa/reports
+    profiles: ["test"]
+
+  zap:
+    image: ghcr.io/zaproxy/zaproxy:stable
+    depends_on:
+      app:
+        condition: service_healthy
+    user: root
+    command: >
+      bash -c "cp /zap/rules/zap-rules.tsv /zap/wrk/ &&
+               zap-baseline.py -t http://app:3000 -c zap-rules.tsv -r zap.html -J zap.json -m 1;
+               rc=$$?; [ $$rc -eq 2 ] && exit 0 || exit $$rc"
+    volumes:
+      - ./qa/security:/zap/rules:ro
+      - ./qa/reports/security:/zap/wrk
+    profiles: ["security"]
+
+  influxdb:
+    image: influxdb:1.11
+    environment:
+      INFLUXDB_DB: k6
+      INFLUXDB_HTTP_AUTH_ENABLED: "false"
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb-data:/var/lib/influxdb
+    profiles: ["monitoring"]
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    depends_on: [influxdb]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    profiles: ["monitoring"]
+
+  sonarqube:
+    image: sonarqube:community
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+    profiles: ["quality"]
+
+volumes:
+  influxdb-data:
+  sonarqube-data:

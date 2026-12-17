@@ -1,0 +1,7 @@
+# OWASP ZAP baseline rules: <rule id><TAB><IGNORE|WARN|FAIL><TAB>(comment)
+# Rules not listed keep ZAP's default level (WARN). Promote the ones your team treats as blockers to FAIL.
+10020	FAIL	(Missing anti-clickjacking header)
+10021	FAIL	(X-Content-Type-Options header missing)
+10038	FAIL	(Content Security Policy header not set)
+10055	WARN	(CSP allows inline styles in the sample UI)
+10049	IGNORE	(Storable and cacheable content, informational)
