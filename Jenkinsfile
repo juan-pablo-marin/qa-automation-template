@@ -37,7 +37,7 @@ pipeline {
 
     stage('Start application') {
       steps {
-        sh 'docker compose up -d --build --wait app'
+        sh 'docker compose up -d --build --wait sample-app'
       }
     }
 

@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: 22
       - run: mkdir -p coverage && npm run test:coverage
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: sample-app/coverage/lcov.info
@@ -103,7 +103,7 @@ jobs:
 
       - name: Upload reports
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qa-reports
           path: qa/reports
@@ -121,7 +121,7 @@ jobs:
         run: docker compose run --rm qa-runner
       - name: Logs on failure
         if: failure()
-        run: docker compose logs app
+        run: docker compose logs sample-app
       - name: Tear down
         if: always()
         run: docker compose down -v

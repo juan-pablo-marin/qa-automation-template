@@ -14,7 +14,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 
 ENV CI=true \
-    BASE_URL=http://app:3000 \
+    BASE_URL=http://sample-app:3000 \
     SUITES="api ui perf"
 ENTRYPOINT ["bash", "run-tests.sh"]
 CMD ["all"]

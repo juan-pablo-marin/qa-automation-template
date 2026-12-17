@@ -1,6 +1,6 @@
 # Application under test + QA runner, with optional tooling profiles.
 #
-#   docker compose up -d app                                  # start the sample app
+#   docker compose up -d sample-app                           # start the sample app
 #   docker compose run --rm qa-runner                         # API + UI + performance suites
 #   docker compose --profile security run --rm zap            # OWASP ZAP baseline scan
 #   docker compose --profile monitoring up -d                 # InfluxDB + Grafana (http://localhost:3001)
@@ -8,7 +8,8 @@
 #   docker compose down -v
 
 services:
-  app:
+  # Not named "app": Chromium forces HTTPS for that host name (.app is an HSTS-preloaded TLD).
+  sample-app:
     build: ./sample-app
     environment:
       APP_USER: ${APP_USER:-qa}
@@ -24,10 +25,10 @@ services:
   qa-runner:
     build: ./qa
     depends_on:
-      app:
+      sample-app:
         condition: service_healthy
     environment:
-      BASE_URL: http://app:3000
+      BASE_URL: http://sample-app:3000
       APP_USER: ${APP_USER:-qa}
       APP_PASSWORD: ${APP_PASSWORD:-qa-password}
       PROFILE: ${PROFILE:-smoke}
@@ -40,12 +41,12 @@ services:
   zap:
     image: ghcr.io/zaproxy/zaproxy:stable
     depends_on:
-      app:
+      sample-app:
         condition: service_healthy
     user: root
     command: >
       bash -c "cp /zap/rules/zap-rules.tsv /zap/wrk/ &&
-               zap-baseline.py -t http://app:3000 -c zap-rules.tsv -r zap.html -J zap.json -m 1;
+               zap-baseline.py -t http://sample-app:3000 -c zap-rules.tsv -r zap.html -J zap.json -m 1;
                rc=$$?; [ $$rc -eq 2 ] && exit 0 || exit $$rc"
     volumes:
       - ./qa/security:/zap/rules:ro

@@ -57,7 +57,7 @@ flowchart LR
 
 ```bash
 cp .env.example .env
-docker compose up -d app                          # http://localhost:3000  (user: qa / qa-password)
+docker compose up -d sample-app                   # http://localhost:3000  (user: qa / qa-password)
 docker compose run --rm qa-runner                 # API + UI + performance
 docker compose --profile security run --rm zap    # security scan
 docker compose down -v
