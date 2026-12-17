@@ -1,6 +1,6 @@
 # QA Automation Template
 
-[![QA pipeline](https://github.com/juan-pablo-marin/plantillaQA/actions/workflows/qa-pipeline.yml/badge.svg)](https://github.com/juan-pablo-marin/plantillaQA/actions/workflows/qa-pipeline.yml)
+[![QA pipeline](https://github.com/juan-pablo-marin/qa-automation-template/actions/workflows/qa-pipeline.yml/badge.svg)](https://github.com/juan-pablo-marin/qa-automation-template/actions/workflows/qa-pipeline.yml)
 
 A ready-to-use, end-to-end QA setup that you can point at any web application:
 **API tests** (Postman/Newman), **UI tests** (Playwright + Page Object Model),
